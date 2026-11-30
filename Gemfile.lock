@@ -19,6 +19,8 @@ GEM
       racc
     racc (1.8.0)
     rack (3.1.23)
+    rackup (2.3.1)
+      rack (>= 3)
     rainbow (3.1.1)
     rake (13.2.1)
     regexp_parser (2.9.2)
@@ -63,6 +65,7 @@ DEPENDENCIES
   benchmark
   minitest (~> 5.16)
   rack (= 3.1.23)
+  rackup
   rake (~> 13.0)
   rspec
   rubocop (~> 1.21)

@@ -25,3 +25,6 @@ gem "thor", ">= 1.3.2"
 
 # Ruby 4.0 no longer ships benchmark as a default gem; rubocop needs it.
 gem "benchmark"
+
+# yard server needs it; Rack 3 moved Rack::Server into rackup.
+gem "rackup"
