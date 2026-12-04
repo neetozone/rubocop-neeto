@@ -19,7 +19,7 @@ gem "yard", "~> 0.9.44"
 
 gem "webrick", "~> 1.8"
 
-gem "rack", "3.1.23"
+gem "rack", "3.1.24"
 
 gem "thor", ">= 1.3.2"
 
