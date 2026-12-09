@@ -142,3 +142,28 @@ Neeto/MailerEmailKinds:
   VersionAdded: '0.1'
   Include:
     - app/mailers/**/*.rb
+
+Neeto/UnscopedOrganizationQuery:
+  Description: >-
+    Records of a table with an `organization_id` column belong to one
+    workspace. Querying them straight off the model class, as in
+    `Invoice.where(identifier: ids)`, reaches every workspace's records. Query
+    them through the organization, as in `@organization.invoices`, or add
+    `# rubocop:disable Neeto/UnscopedOrganizationQuery -- <reason>` when an
+    unscoped query is intended. Jobs are excluded: they mostly load records by
+    ids the app passed in itself.
+  Enabled: true
+  Severity: refactor
+  VersionAdded: '0.1'
+  SchemaFile: db/schema.rb
+  # Model => table, for models with a custom `self.table_name`.
+  TableNames: {}
+  # Models that are always checked, whatever the schema says.
+  FlaggedModels: []
+  # Models that are never checked.
+  IgnoredModels: []
+  Include:
+    - app/controllers/**/*.rb
+    - app/services/**/*.rb
+  Exclude:
+    - app/jobs/**/*

@@ -12,6 +12,7 @@
 8. [Neeto/DirectLiquidRender](https://rubocop-neeto.neetodeployapp.com/docs/RuboCop/Cop/Neeto/DirectLiquidRender)
 9. [Neeto/HtmlTranslationInterpolation](https://rubocop-neeto.neetodeployapp.com/docs/RuboCop/Cop/Neeto/HtmlTranslationInterpolation)
 10. [Neeto/MailerEmailKinds](https://rubocop-neeto.neetodeployapp.com/docs/RuboCop/Cop/Neeto/MailerEmailKinds)
+11. [Neeto/UnscopedOrganizationQuery](https://rubocop-neeto.neetodeployapp.com/docs/RuboCop/Cop/Neeto/UnscopedOrganizationQuery)
 
 The HTML-safety cops (6 to 9) report at `Severity: refactor`, like the other Neeto cops, so their offenses fail RuboCop and erb_lint at the default fail level.
 
