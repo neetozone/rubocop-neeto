@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    rubocop-neeto (0.1.23)
+    rubocop-neeto (0.1.24)
       activesupport
       rubocop
 
