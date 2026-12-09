@@ -49,6 +49,7 @@ module RuboCop
           pluck pick ids exists? count sum first first! last last! take take! sole
           update_all delete_all destroy_all delete_by destroy_by
           find_or_create_by find_or_create_by! find_or_initialize_by
+          to_a load records each map size any? none? empty? maximum minimum average calculate
         ].to_set.freeze
 
         CHAIN_METHODS = %i[
@@ -57,8 +58,17 @@ module RuboCop
         ].to_set.freeze
 
         # A query passed to one of these narrows the relation it is called on,
-        # so it is as scoped as that relation.
-        SUBQUERY_METHODS = %i[where merge or and not rewhere excluding without].to_set.freeze
+        # so it is as scoped as that relation. `or` widens it, so it is not here.
+        SUBQUERY_METHODS = %i[where merge and not rewhere excluding without].to_set.freeze
+
+        # Calls whose `organization_id:` argument keeps only one workspace's rows.
+        FILTER_METHODS = %i[
+          where rewhere find_by find_by! find_sole_by exists? sole
+          find_or_create_by find_or_create_by! find_or_initialize_by
+        ].to_set.freeze
+
+        # Calls that drop the filters before them.
+        UNSCOPE_METHODS = %i[unscope unscoped only except].to_set.freeze
 
         ORGANIZATION_KEYS = %i[organization_id organization].to_set.freeze
 
@@ -111,12 +121,19 @@ module RuboCop
             parent&.send_type? && parent.receiver.equal?(call)
           end
 
-          # `TimeEntry.where(organization_id: id)` is already scoped.
+          # `TimeEntry.where(organization_id: id)` is already scoped, unless a
+          # later call such as `unscope` drops the filter.
           def filters_by_organization?(node)
-            chain(node).any? do |call|
-              call.arguments.any? do |argument|
-                argument.hash_type? && argument.keys.any? { |key| key.sym_type? && ORGANIZATION_KEYS.include?(key.value) }
-              end
+            chain(node).reverse_each do |call|
+              return false if UNSCOPE_METHODS.include?(call.method_name)
+              return true if FILTER_METHODS.include?(call.method_name) && organization_filter?(call)
+            end
+            false
+          end
+
+          def organization_filter?(call)
+            call.arguments.any? do |argument|
+              argument.hash_type? && argument.keys.any? { |key| key.sym_type? && ORGANIZATION_KEYS.include?(key.value) }
             end
           end
 

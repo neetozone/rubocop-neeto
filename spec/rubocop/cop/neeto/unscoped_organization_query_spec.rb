@@ -65,6 +65,38 @@ RSpec.describe RuboCop::Cop::Neeto::UnscopedOrganizationQuery, :config do
     RUBY
   end
 
+  it "registers an offense when the organization filter selects or changes other workspaces" do
+    expect_offense(<<~RUBY, msg: message("Invoice", "invoices"))
+      Invoice.where.not(organization_id: organization.id).find(params[:id])
+      ^^^^^^^^^^^^^ %{msg}
+      Invoice.update_all(organization_id: target_id)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+    RUBY
+  end
+
+  it "registers an offense when a later call drops the organization filter" do
+    expect_offense(<<~RUBY, msg: message("Invoice", "invoices"))
+      Invoice.where(organization_id: organization.id).unscope(where: :organization_id).find(params[:id])
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+    RUBY
+  end
+
+  it "registers an offense for records loaded through a builder chain" do
+    expect_offense(<<~RUBY, msg: message("Invoice", "invoices"))
+      Invoice.order(:id).to_a
+      ^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+      Invoice.select(:identifier).each { |invoice| invoice }
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+    RUBY
+  end
+
+  it "registers an offense for a query passed to or" do
+    expect_offense(<<~RUBY, msg: message("Invoice", "invoices"))
+      @organization.invoices.or(Invoice.where(identifier: ids))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+    RUBY
+  end
+
   it "does not register an offense for a subquery that narrows a scoped relation" do
     expect_no_offenses(<<~RUBY)
       @organization.approvals.where(project_id: Invoice.where(status: :paid).select(:project_id))
