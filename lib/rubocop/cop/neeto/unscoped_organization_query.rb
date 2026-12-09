@@ -63,12 +63,9 @@ module RuboCop
 
         # Calls whose `organization_id:` argument keeps only one workspace's rows.
         FILTER_METHODS = %i[
-          where rewhere find_by find_by! find_sole_by exists? sole
+          where rewhere find_by find_by! find_sole_by exists? sole delete_by destroy_by
           find_or_create_by find_or_create_by! find_or_initialize_by
         ].to_set.freeze
-
-        # Calls that drop the filters before them.
-        UNSCOPE_METHODS = %i[unscope unscoped only except].to_set.freeze
 
         ORGANIZATION_KEYS = %i[organization_id organization].to_set.freeze
 
@@ -125,10 +122,34 @@ module RuboCop
           # later call such as `unscope` drops the filter.
           def filters_by_organization?(node)
             chain(node).reverse_each do |call|
-              return false if UNSCOPE_METHODS.include?(call.method_name)
+              return false if drops_organization_filter?(call)
               return true if FILTER_METHODS.include?(call.method_name) && organization_filter?(call)
             end
             false
+          end
+
+          # `unscoped`, `unscope(:where)`, `unscope(where: :organization_id)`,
+          # `except(:where)` and an `only` without `:where`.
+          def drops_organization_filter?(call)
+            parts = call.arguments.flat_map { |argument| argument.hash_type? ? [] : symbols(argument) }
+            case call.method_name
+            when :unscoped then true
+            when :unscope then parts.include?(:where) || unscoped_where_columns(call).intersect?(ORGANIZATION_KEYS.to_a)
+            when :except then parts.include?(:where)
+            when :only then !parts.include?(:where)
+            else false
+            end
+          end
+
+          # The columns in `unscope(where: ...)`.
+          def unscoped_where_columns(call)
+            call.arguments.select(&:hash_type?).flat_map(&:pairs)
+              .select { |pair| pair.key.sym_type? && pair.key.value == :where }
+              .flat_map { |pair| symbols(pair.value) }
+          end
+
+          def symbols(node)
+            node.each_node(:sym).map(&:value)
           end
 
           def organization_filter?(call)

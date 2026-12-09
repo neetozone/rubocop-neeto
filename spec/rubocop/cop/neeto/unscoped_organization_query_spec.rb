@@ -78,6 +78,30 @@ RSpec.describe RuboCop::Cop::Neeto::UnscopedOrganizationQuery, :config do
     expect_offense(<<~RUBY, msg: message("Invoice", "invoices"))
       Invoice.where(organization_id: organization.id).unscope(where: :organization_id).find(params[:id])
       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+      Invoice.where(organization_id: organization.id).unscope(:where).first
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+      Invoice.where(organization_id: organization.id).except(:where).first
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+      Invoice.where(organization_id: organization.id).only(:order).first
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+      Invoice.where(organization_id: organization.id).unscoped.first
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ %{msg}
+    RUBY
+  end
+
+  it "does not register an offense when a later call keeps the organization filter" do
+    expect_no_offenses(<<~RUBY)
+      Invoice.where(organization_id: organization.id).unscope(:order).find(id)
+      Invoice.where(organization_id: organization.id).unscope(where: :status).find(id)
+      Invoice.where(organization_id: organization.id).except(:order).first
+      Invoice.where(organization_id: organization.id).only(:where).first
+    RUBY
+  end
+
+  it "does not register an offense for deletions that filter by organization" do
+    expect_no_offenses(<<~RUBY)
+      Invoice.delete_by(organization_id: organization.id, id: ids)
+      Invoice.destroy_by(organization: organization, id: ids)
     RUBY
   end
 
