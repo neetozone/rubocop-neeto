@@ -191,7 +191,8 @@ module RuboCop
             return Set.new unless File.file?(path)
 
             self.class.schema_cache[[path, File.mtime(path)]] ||=
-              File.read(path).scan(TABLE).filter_map { |table, body| table if ORGANIZATION_COLUMN.match?(body) }.to_set
+              File.read(path, encoding: Encoding::UTF_8)
+                .scan(TABLE).filter_map { |table, body| table if ORGANIZATION_COLUMN.match?(body) }.to_set
           end
       end
     end
